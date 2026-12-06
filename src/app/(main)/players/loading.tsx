@@ -1,5 +1,5 @@
-import { PlayersSkeleton } from "@/features/player-manage/ui/PlayersSkeleton";
+import { PlayersPageSkeleton } from "@/views/players/PlayersPageSkeleton";
 
 export default function Loading() {
-  return <PlayersSkeleton />;
+  return <PlayersPageSkeleton />;
 }

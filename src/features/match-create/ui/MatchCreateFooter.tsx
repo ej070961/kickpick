@@ -1,6 +1,6 @@
 import { CalendarPlus } from "lucide-react";
 import type { MatchCreateStep } from "@/features/match-create/model/matchDraft";
-import { SubmitButton } from "@/features/player-manage/ui/SubmitButton";
+import { FormSubmitButton } from "@/shared/ui";
 
 type Props = {
   canSubmit: boolean;
@@ -66,14 +66,14 @@ function FooterActions({ canSubmit, onStepChange, step }: Props) {
       >
         이전
       </button>
-      <SubmitButton
+      <FormSubmitButton
         className="bg-primary text-primary-foreground inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold disabled:opacity-60 sm:w-auto"
         disabled={!canSubmit}
         pendingLabel="생성 중"
       >
         <CalendarPlus size={18} aria-hidden="true" />
         라인업 만들기
-      </SubmitButton>
+      </FormSubmitButton>
     </>
   );
 }

@@ -251,6 +251,8 @@ Next.js App Router에서 FSD의 화면 조립 계층은 `src/views`로 둔다.
 
 - 서버 저장 전 검증은 `zod` schema로 수행한다.
 - 현재 폼은 Next Server Actions와 `useActionState`를 기본 패턴으로 사용한다.
+- `FormSubmitButton`은 제출 중 기존 너비를 유지하며 라벨 없이 스피너만 표시한다. 처리 중 문구는 접근성 이름으로만 제공한다.
+- `FormSubmitButton`은 `shared/ui`에서 제공하며 feature 간 제출 버튼 import를 만들지 않는다. 여러 입력 경로가 같은 저장 액션을 사용하면 pending·예외·중복 제출 잠금은 저장 hook에 모으고, 성공 결과는 콜백으로 직접 전달한다. 입력 상태 hook은 필드 값과 연동 규칙에 집중한다.
 - 클라이언트 단계 전환이나 선택 UI에는 local state를 사용한다.
 - 서버 에러는 field error 또는 상단 alert로 연결한다.
 - `react-hook-form`은 복잡한 client-only form이 필요할 때 선택적으로 사용한다.
