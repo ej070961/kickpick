@@ -11,6 +11,7 @@ type Props = {
   onClose: () => void;
   player?: Player;
   title: string;
+  isPending: boolean;
 };
 
 /**
@@ -25,6 +26,7 @@ export function PlayerFormDialog({
   onClose,
   player,
   title,
+  isPending,
 }: Props) {
   if (!isOpen) return null;
 
@@ -32,6 +34,7 @@ export function PlayerFormDialog({
     <Dialog
       bodyClassName="max-h-[calc(90dvh-64px)] px-6 py-5"
       isOpen={isOpen}
+      isCloseDisabled={isPending}
       onClose={onClose}
       panelClassName="max-w-lg rounded-2xl border-0"
       title={title}

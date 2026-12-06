@@ -8,7 +8,7 @@ import {
   type FormationSlotCode,
 } from "@/entities/position";
 import type { TemplateFormState } from "@/features/formation-template-manage/actions/formationTemplateActions";
-import { SubmitButton } from "@/features/player-manage/ui/SubmitButton";
+import { FormSubmitButton } from "@/shared/ui";
 import { cn } from "@/shared/lib/cn";
 
 type Props = {
@@ -169,14 +169,14 @@ export function TemplateForm({
       ) : null}
 
       <div className="mt-4 flex justify-end">
-        <SubmitButton
+        <FormSubmitButton
           className="bg-primary text-primary-foreground inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold disabled:opacity-45 sm:w-auto"
           disabled={!canSubmit}
           pendingLabel="저장 중"
         >
           <Save size={18} aria-hidden="true" />
           저장
-        </SubmitButton>
+        </FormSubmitButton>
       </div>
     </form>
   );

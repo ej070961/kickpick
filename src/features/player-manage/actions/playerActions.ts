@@ -2,71 +2,45 @@
 
 import { refresh, revalidatePath } from "next/cache";
 import { z } from "zod";
+import type { Player } from "@/entities/player";
 import {
-  PLAYER_POSITION_CODES,
-  type PlayerPositionCode,
-} from "@/entities/position";
+  playerSchema,
+  updatePlayerSchema,
+  parseSubPositions,
+} from "../model/playerValidation";
 import { ensureCurrentTeamId, requireCurrentTeamId } from "@/entities/team";
 import { createClient } from "@/shared/api/supabase/server";
 
-export type PlayerFormState = {
-  errors?: {
-    mainPosition?: string[];
-    name?: string[];
-    playerNumber?: string[];
-    subPositions?: string[];
-  };
-  message?: string;
-  success?: boolean;
-};
+export type PlayerFormState =
+  | { success: true; player: Player; errors?: never; message?: string }
+  | {
+      player?: never;
+      errors?: {
+        mainPosition?: string[];
+        name?: string[];
+        playerNumber?: string[];
+        subPositions?: string[];
+      };
+      message?: string;
+      success?: false;
+    };
+
+export type PlayerFormAction = (
+  state: PlayerFormState,
+  formData: FormData,
+) => Promise<PlayerFormState>;
 
 export type DeletePlayerState = {
   message?: string;
   success?: boolean;
 };
 
-const initialPlayerSchema = z.object({
-  name: z.string().min(1, "선수 이름을 입력해주세요.").trim(),
-  playerNumber: z
-    .union([
-      z.literal(""),
-      z.coerce
-        .number()
-        .int("선수 번호는 정수여야 합니다.")
-        .min(0, "선수 번호는 0 이상이어야 합니다.")
-        .max(99, "선수 번호는 99 이하이어야 합니다."),
-    ])
-    .transform((value) => (value === "" ? null : value)),
-  mainPosition: z
-    .string()
-    .refine(isPlayerPositionCode, "주 포지션을 선택해주세요."),
-  subPositions: z.array(z.string()).default([]),
-});
-
-const updatePlayerSchema = initialPlayerSchema.extend({
-  id: z.string().uuid("선수 ID가 올바르지 않습니다."),
-});
-
-function isPlayerPositionCode(value: string): value is PlayerPositionCode {
-  return PLAYER_POSITION_CODES.includes(value as PlayerPositionCode);
-}
-
-function parseSubPositions(formData: FormData, mainPosition: string) {
-  return formData
-    .getAll("subPositions")
-    .map(String)
-    .filter((position): position is PlayerPositionCode =>
-      isPlayerPositionCode(position),
-    )
-    .filter((position) => position !== mainPosition);
-}
-
 export async function createPlayer(
   _state: PlayerFormState,
   formData: FormData,
 ): Promise<PlayerFormState> {
   const rawMainPosition = String(formData.get("mainPosition") ?? "");
-  const validatedFields = initialPlayerSchema.safeParse({
+  const validatedFields = playerSchema.safeParse({
     name: formData.get("name"),
     playerNumber: formData.get("playerNumber") ?? "",
     mainPosition: rawMainPosition,
@@ -96,16 +70,20 @@ export async function createPlayer(
     typeof latestPlayer?.priority_rank === "number"
       ? latestPlayer.priority_rank + 1
       : 1;
-  const { error } = await supabase.from("players").insert({
-    team_id: teamId,
-    name: validatedFields.data.name,
-    player_number: validatedFields.data.playerNumber,
-    main_position: validatedFields.data.mainPosition,
-    sub_positions: validatedFields.data.subPositions,
-    priority_rank: priorityRank,
-  });
+  const { data: createdPlayer, error } = await supabase
+    .from("players")
+    .insert({
+      team_id: teamId,
+      name: validatedFields.data.name,
+      player_number: validatedFields.data.playerNumber,
+      main_position: validatedFields.data.mainPosition,
+      sub_positions: validatedFields.data.subPositions,
+      priority_rank: priorityRank,
+    })
+    .select("id, created_at")
+    .single();
 
-  if (error) {
+  if (error || !createdPlayer) {
     return { message: "선수를 추가하지 못했습니다." };
   }
 
@@ -113,7 +91,21 @@ export async function createPlayer(
   revalidatePath("/players/priority");
   refresh();
 
-  return { message: "선수를 추가했습니다.", success: true };
+  return {
+    message: "선수를 추가했습니다.",
+    success: true,
+    player: {
+      id: createdPlayer.id,
+      teamId,
+      name: validatedFields.data.name,
+      playerNumber: validatedFields.data.playerNumber,
+      mainPosition: validatedFields.data.mainPosition,
+      subPositions: validatedFields.data.subPositions,
+      priorityRank,
+      isDeleted: false,
+      createdAt: createdPlayer.created_at,
+    },
+  };
 }
 
 export async function updatePlayer(
@@ -138,7 +130,7 @@ export async function updatePlayer(
   const { id, mainPosition, name, playerNumber, subPositions } =
     validatedFields.data;
 
-  const { error } = await supabase
+  const { data: updatedPlayer, error } = await supabase
     .from("players")
     .update({
       name,
@@ -148,9 +140,11 @@ export async function updatePlayer(
     })
     .eq("id", id)
     .eq("team_id", teamId)
-    .eq("is_deleted", false);
+    .eq("is_deleted", false)
+    .select("priority_rank, created_at")
+    .single();
 
-  if (error) {
+  if (error || !updatedPlayer) {
     return { message: "저장하지 못했습니다." };
   }
 
@@ -158,7 +152,21 @@ export async function updatePlayer(
   revalidatePath("/players/priority");
   refresh();
 
-  return { message: "저장했습니다.", success: true };
+  return {
+    message: "저장했습니다.",
+    success: true,
+    player: {
+      id,
+      teamId,
+      name,
+      playerNumber,
+      mainPosition,
+      subPositions,
+      priorityRank: updatedPlayer.priority_rank,
+      createdAt: updatedPlayer.created_at,
+      isDeleted: false,
+    },
+  };
 }
 
 export async function deletePlayer(
